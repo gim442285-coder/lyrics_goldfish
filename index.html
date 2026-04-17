@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Single Vertical Book - Perfect Mobile Fit</title>
+    <style>
+        /* 1. 기본 배경 및 스크롤 방지 */
+        body {
+            background-color: #181818;
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh; /* 모바일 브라우저 주소창 높이 대응 */
+            overflow: hidden;
+            position: relative;
+            font-family: sans-serif;
+        }
+
+        /* 2. 책 컨테이너 래퍼 (절대 중앙 정렬로 변경하여 잘림 방지) */
+        .main-wrapper {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            z-index: 10;
+            /* 초기 중앙 정렬 값 (자바스크립트가 덮어씁니다) */
+            transform: translate(-50%, -50%) scale(0.45); 
+        }
+
+        /* 3. 책 프레임 */
+        .book-container {
+            position: relative;
+            width: 1200px; /* 펼쳤을 때 전체 너비 (600+600) */
+            height: 1500px;
+            perspective: 3000px;
+        }
+
+        /* 4. 종이(Sheet) 스타일 */
+        .sheet {
+            position: absolute;
+            width: 600px;
+            height: 1500px;
+            top: 0;
+            right: 0;
+            transition: transform 1.2s cubic-bezier(0.645, 0.045, 0.355, 1);
+            transform-style: preserve-3d;
+            transform-origin: 0% 50%;
+            will-change: transform;
+            cursor: pointer;
+            /* 모바일 터치 시 생기는 파란색 하이라이트 제거 */
+            -webkit-tap-highlight-color: transparent; 
+        }
+
+        /* 5. 페이지 공통 스타일 (그림자 모두 제거된 플랫 디자인) */
+        .page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            backface-visibility: hidden;
+            background-size: 100% 100%; 
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #222; 
+            box-shadow: none; 
+        }
+
+        .back { transform: rotateY(180deg); }
+        .flipped { transform: rotateY(-180deg); }
+
+        /* [책 이미지 매핑: page_1 ~ page_16] (총 8장) */
+        #sheet1 { z-index: 8; } #sheet1 .front { background-image: url('page_1.png'); }  #sheet1 .back { background-image: url('page_2.png'); }
+        #sheet2 { z-index: 7; } #sheet2 .front { background-image: url('page_3.png'); }  #sheet2 .back { background-image: url('page_4.png'); }
+        #sheet3 { z-index: 6; } #sheet3 .front { background-image: url('page_5.png'); }  #sheet3 .back { background-image: url('page_6.png'); }
+        #sheet4 { z-index: 5; } #sheet4 .front { background-image: url('page_7.png'); }  #sheet4 .back { background-image: url('page_8.png'); }
+        #sheet5 { z-index: 4; } #sheet5 .front { background-image: url('page_9.png'); }  #sheet5 .back { background-image: url('page_10.png'); }
+        #sheet6 { z-index: 3; } #sheet6 .front { background-image: url('page_11.png'); } #sheet6 .back { background-image: url('page_12.png'); }
+        #sheet7 { z-index: 2; } #sheet7 .front { background-image: url('page_13.png'); } #sheet7 .back { background-image: url('page_14.png'); }
+        #sheet8 { z-index: 1; } #sheet8 .front { background-image: url('page_15.png'); } #sheet8 .back { background-image: url('page_16.png'); }
+
+    </style>
+</head>
+<body>
+
+    <div class="main-wrapper">
+        <div class="book-container">
+            <div class="sheet" id="sheet1" data-original-z="8" onclick="flip(this, 1)"><div class="page front"></div><div class="page back"></div></div>
+            <div class="sheet" id="sheet2" data-original-z="7" onclick="flip(this, 2)"><div class="page front"></div><div class="page back"></div></div>
+            <div class="sheet" id="sheet3" data-original-z="6" onclick="flip(this, 3)"><div class="page front"></div><div class="page back"></div></div>
+            <div class="sheet" id="sheet4" data-original-z="5" onclick="flip(this, 4)"><div class="page front"></div><div class="page back"></div></div>
+            <div class="sheet" id="sheet5" data-original-z="4" onclick="flip(this, 5)"><div class="page front"></div><div class="page back"></div></div>
+            <div class="sheet" id="sheet6" data-original-z="3" onclick="flip(this, 6)"><div class="page front"></div><div class="page back"></div></div>
+            <div class="sheet" id="sheet7" data-original-z="2" onclick="flip(this, 7)"><div class="page front"></div><div class="page back"></div></div>
+            <div class="sheet" id="sheet8" data-original-z="1" onclick="flip(this, 8)"><div class="page front"></div><div class="page back"></div></div>
+        </div>
+    </div>
+
+    <script>
+        // 1. 모바일 및 PC 화면 크기에 맞춰 완벽하게 중앙 정렬 및 크기 조절
+        function resizeBook() {
+            const wrapper = document.querySelector('.main-wrapper');
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+            
+            // 모바일 화면(좁은 화면)일 때는 여백을 줄여 책을 더 크게 보여줌 (95% 채움)
+            // PC 화면(넓은 화면)일 때는 여유로운 여백 유지 (85% 채움)
+            const padding = windowWidth < 768 ? 0.95 : 0.85;
+
+            const scaleX = (windowWidth * padding) / 1200;
+            const scaleY = (windowHeight * padding) / 1500;
+            
+            // 화면 밖으로 삐져나가지 않도록 최소 비율 적용
+            const finalScale = Math.min(scaleX, scaleY);
+            
+            // translate(-50%, -50%)를 함께 사용하여 절대 중앙을 유지하며 축소/확대
+            wrapper.style.transform = `translate(-50%, -50%) scale(${finalScale})`;
+        }
+
+        // 창 크기가 바뀔 때마다 다시 계산
+        window.addEventListener('resize', resizeBook);
+        
+        // 페이지가 처음 열릴 때 즉시 계산
+        resizeBook();
+
+        // 2. 책장 넘기기 기능
+        function flip(element, sheetNum) {
+            const midPoint = 600; 
+
+            if (element.classList.contains('flipped')) {
+                element.classList.remove('flipped');
+                setTimeout(() => {
+                    element.style.zIndex = element.getAttribute('data-original-z');
+                }, midPoint);
+            } else {
+                element.classList.add('flipped');
+                setTimeout(() => {
+                    element.style.zIndex = parseInt(sheetNum) + 10; 
+                }, midPoint);
+            }
+        }
+    </script>
+
+</body>
+</html>
